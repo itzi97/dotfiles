@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Anthropic-API shim between Claude Code (localclaude) and llama-server.
+
+Why it exists: Claude Code puts {"role": "system"} entries inside `messages`,
+after the first user turn. Qwen's Jinja chat template rejects any system
+message that is not first:
+
+    Jinja Exception: System message must be at the beginning.
+
+Seen first with Ollama (2026-11-23, on another machine) and again with
+llama-server + Qwen3.5-4B on this desktop (2026-12-03) — so it is the
+template, not the engine. Patching the template instead would have to be
+redone per model and per model update; this fixes it for any Qwen model.
+
+What it does: moves the text of every such entry into the top-level `system`
+field and drops it from `messages`. Nothing else is changed. Every other
+request and the streamed response pass through untouched.
+
+Adapted from the shim in the brief this setup was built from: only the
+default upstream (llama-server on 8080) and listen port (8081) differ.
+Python standard library only, so it runs on the system interpreter — the
+unit calls /usr/bin/python3 explicitly, never conda's.
+"""
+import http.server, json, os, urllib.request, urllib.error
+
+UPSTREAM = os.environ.get("UPSTREAM", "http://127.0.0.1:8080")
+PORT = int(os.environ.get("PORT", "8081"))
+
+def fix(body):
+    try:
+        j = json.loads(body)
+    except Exception:
+        return body
+    msgs = j.get("messages")
+    if not isinstance(msgs, list):
+        return body
+    late = [m for m in msgs if m.get("role") == "system"]
+    if not late:
+        return body
+    sysf = j.get("system") or []
+    if isinstance(sysf, str):
+        sysf = [{"type": "text", "text": sysf}]
+    for m in late:
+        c = m.get("content")
+        if isinstance(c, str):
+            sysf.append({"type": "text", "text": c})
+        else:
+            sysf.extend(b for b in c if b.get("type") == "text")
+    j["system"] = sysf
+    j["messages"] = [m for m in msgs if m.get("role") != "system"]
+    return json.dumps(j).encode()
+
+class H(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    def _proxy(self, method):
+        n = int(self.headers.get("content-length") or 0)
+        body = self.rfile.read(n) if n else None
+        if body and method == "POST":
+            body = fix(body)
+        hdrs = {k: v for k, v in self.headers.items()
+                if k.lower() not in ("host", "content-length", "connection", "accept-encoding")}
+        req = urllib.request.Request(UPSTREAM + self.path, data=body, headers=hdrs, method=method)
+        try:
+            r = urllib.request.urlopen(req, timeout=3600)
+        except urllib.error.HTTPError as e:
+            r = e
+        except Exception as e:
+            msg = json.dumps({"type": "error", "error": {"type": "api_error", "message": f"shim: {e}"}}).encode()
+            self.send_response(502); self.send_header("content-type", "application/json")
+            self.send_header("content-length", str(len(msg))); self.end_headers(); self.wfile.write(msg); return
+        self.send_response(r.status if hasattr(r, "status") else r.code)
+        for k, v in r.headers.items():
+            if k.lower() not in ("transfer-encoding", "connection", "content-length"):
+                self.send_header(k, v)
+        self.send_header("transfer-encoding", "chunked")
+        self.end_headers()
+        while True:
+            chunk = r.read1(65536)
+            if not chunk:
+                break
+            self.wfile.write(b"%x\r\n%s\r\n" % (len(chunk), chunk)); self.wfile.flush()
+        self.wfile.write(b"0\r\n\r\n"); self.wfile.flush()
+    def do_POST(self): self._proxy("POST")
+    def do_GET(self): self._proxy("GET")
+    def do_HEAD(self): self._proxy("HEAD")
+    def log_message(self, *a): pass
+
+http.server.ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

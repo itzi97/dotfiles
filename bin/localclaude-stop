@@ -1,4 +1,4 @@
 #!/bin/sh
 # Stop both local model servers and free their RAM and VRAM — run before
 # starting a game if the full profile might still be up.
-systemctl --user stop llama-server-full llama-server-game
+systemctl --user stop llama-server-full llama-server-game localclaude-shim

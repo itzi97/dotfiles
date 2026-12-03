@@ -10,17 +10,23 @@
 # stops both. Units: config/systemd/llama-server-*.service.
 #
 # llama-server speaks the Anthropic Messages API natively (/v1/messages, since
-# January 2026), so there is no shim. If Claude Code ever fails with "System
-# message must be at the beginning" (seen with Ollama + Qwen templates in
-# November 2026), the fix is a proxy that moves late system messages into the
-# top-level `system` field — not yet needed here.
+# January 2026), but Claude Code still goes through bin/localclaude-shim
+# (8081 -> 8080), which moves late system messages to the top-level `system`
+# field.
+#
+# CORRECTED 2026-12-03: this comment used to say "there is no shim ... not yet
+# needed here", on the reasoning that the Ollama failure might not carry over
+# to llama.cpp. The first real run disproved it within a second: llama-server
+# + Qwen3.5-4B returned HTTP 500 "Jinja Exception: System message must be at
+# the beginning" on every request. The template is the cause, not the engine.
 set -eu
 
 case "$(basename "$0")" in
     localclaude-game) UNIT=llama-server-game; CTX=65536 ;;
     *)                UNIT=llama-server-full; CTX=65536 ;;
 esac
-URL=http://127.0.0.1:8080
+URL=http://127.0.0.1:8080        # llama-server (health is checked here, directly)
+SHIM=http://127.0.0.1:8081       # localclaude-shim — what Claude Code talks to
 WAIT="${LOCALCLAUDE_WAIT:-600}"   # seconds; the first start includes the download
 
 if ! systemctl --user is-active -q "$UNIT"; then
@@ -50,7 +56,25 @@ until curl -sf "$URL/health" >/dev/null 2>&1; do
 done
 echo >&2
 
-export ANTHROPIC_BASE_URL="$URL"
+if ! systemctl --user is-active -q localclaude-shim; then
+    systemctl --user start localclaude-shim || {
+        echo "localclaude: could not start localclaude-shim — journalctl --user -u localclaude-shim" >&2
+        exit 1
+    }
+fi
+# The shim binds in well under a second, but don't hand Claude Code a port
+# that isn't listening yet: its retries hide the real error behind backoff.
+i=0
+until curl -sf "$SHIM/health" >/dev/null 2>&1; do
+    i=$((i + 1))
+    if [ "$i" -gt 10 ]; then
+        echo "localclaude: localclaude-shim not answering on $SHIM — journalctl --user -u localclaude-shim" >&2
+        exit 1
+    fi
+    sleep 1
+done
+
+export ANTHROPIC_BASE_URL="$SHIM"
 export ANTHROPIC_AUTH_TOKEN=local          # placeholder; llama-server does not check it
 export ANTHROPIC_API_KEY=""
 # Every model slot Claude Code has must land on the one model that exists.

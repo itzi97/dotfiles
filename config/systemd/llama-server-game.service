@@ -19,11 +19,17 @@ Description=llama-server, game profile (Qwen3.5-4B, GPU only, ~5 GB VRAM)
 Conflicts=llama-server-full.service
 
 [Service]
+# --cors-origins localhost: llama-server's default is "*", and it says so at
+# startup ("no API key is set and CORS allows all origins"). Loopback-only
+# stops other machines, NOT a web page open in the browser on this one, which
+# could otherwise drive the model through 127.0.0.1:8080. Claude Code is not a
+# browser and is unaffected. Flag confirmed present in this build's --help,
+# 2026-12-03.
 # First start downloads ~3 GB into ~/.cache/llama.cpp.
 ExecStart=/usr/bin/llama-server \
     -hf unsloth/Qwen3.5-4B-GGUF:Q4_K_M \
     --alias local \
-    --host 127.0.0.1 --port 8080 \
+    --host 127.0.0.1 --port 8080 --cors-origins localhost \
     -c 65536 --jinja \
     -ngl 99
 Restart=on-failure

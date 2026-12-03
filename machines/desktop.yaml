@@ -79,6 +79,11 @@
     ~/.local/bin/localclaude-stop:
       path: bin/localclaude-stop
       mode: 755
+    # The shim between Claude Code and llama-server — see its docstring.
+    ~/.local/bin/localclaude-shim:
+      path: bin/localclaude-shim
+      mode: 755
+    ~/.config/systemd/user/localclaude-shim.service:   config/systemd/localclaude-shim.service
     ~/.config/systemd/user/llama-server-full.service:  config/systemd/llama-server-full.service
     ~/.config/systemd/user/llama-server-game.service:  config/systemd/llama-server-game.service
 

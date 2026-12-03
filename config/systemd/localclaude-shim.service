@@ -1,0 +1,14 @@
+# Proxy between Claude Code and llama-server (8081 -> 8080) that moves late
+# system messages to the top-level `system` field. Why: see the docstring in
+# bin/localclaude-shim. Serves both llama-server profiles, since they share
+# port 8080. Loopback only.
+#
+# No [Install]: started on demand by localclaude, like the llama-server units.
+# /usr/bin/python3 explicitly — conda's python3 must never run this.
+
+[Unit]
+Description=localclaude shim (late system messages -> top-level system field)
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/bin/localclaude-shim
+Restart=on-failure

@@ -24,6 +24,17 @@ set -Eeuo pipefail
 BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTBOT_DIR="${BASEDIR}/dotbot"
 DOTBOT_BIN="${DOTBOT_DIR}/bin/dotbot"
+
+# The interpreter for everything Python here (dotbot, and the YAML checks).
+# Pinned to the SYSTEM python3, not whatever `python3` is first on PATH: an
+# active conda env (miniforge's `base` on the desktop) puts its own python3
+# first, without PyYAML, and the run dies with "PyYAML is required by dotbot"
+# while python-yaml sits installed in /usr. Hit four times on 2026-12-03, the
+# desktop's first day on this repo — twice here, twice in the pre-commit hook.
+# Same class as the tbx python3 export trap in CLAUDE.md. DOTFILES_PYTHON
+# overrides; PATH lookup is only the fallback for a machine without /usr/bin.
+SYS_PYTHON="${DOTFILES_PYTHON:-/usr/bin/python3}"
+[[ -x "$SYS_PYTHON" ]] || SYS_PYTHON="$(command -v python3 || true)"
 BASE_CONFIG="${BASEDIR}/install.conf.yaml"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
 
@@ -354,15 +365,17 @@ ensure_dotbot() {
   fi
   [[ -x "$DOTBOT_BIN" ]] || die "dotbot not found at ${DOTBOT_BIN}
 Run: git submodule add https://github.com/anishathalye/dotbot dotbot"
-  command -v python3 >/dev/null 2>&1 || die "python3 is required by dotbot"
-  python3 -c 'import yaml' 2>/dev/null \
-    || die "python3 PyYAML is required by dotbot (Fedora: python3-pyyaml, Arch: python-yaml)"
+  [[ -n "$SYS_PYTHON" && -x "$SYS_PYTHON" ]] || die "python3 is required by dotbot"
+  "$SYS_PYTHON" -c 'import yaml' 2>/dev/null \
+    || die "${SYS_PYTHON}: PyYAML is required by dotbot (Fedora: python3-pyyaml, Arch: python-yaml)"
 }
 
 run_dotbot() {
   local config="$1"
   info "applying $(basename "$config")"
-  "$DOTBOT_BIN" -d "$BASEDIR" -c "$config" "${DOTBOT_ARGS[@]+"${DOTBOT_ARGS[@]}"}"
+  # bin/dotbot is a sh/Python polyglot whose sh half picks python3 from PATH —
+  # so call it as a Python file with the pinned interpreter instead.
+  "$SYS_PYTHON" "$DOTBOT_BIN" -d "$BASEDIR" -c "$config" "${DOTBOT_ARGS[@]+"${DOTBOT_ARGS[@]}"}"
 }
 
 # --------------------------------------------------------------------- main
