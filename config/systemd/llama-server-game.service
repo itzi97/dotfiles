@@ -1,0 +1,30 @@
+# Local model for `localclaude-game` — GAME profile: small enough to run
+# alongside a game.
+#
+# Qwen3.5-4B fits entirely on the GPU (~3 GB weights; its hybrid DeltaNet
+# attention keeps the cache small, ~2 GB at 64k), so it takes no system RAM
+# or CPU away from the game. Total ~5 GB VRAM — fine next to Dofus, Warframe
+# or an emulator. Cities: Skylines II can fill the 12 GB card on its own: for
+# that, drop -c to 32768 here AND CTX in bin/localclaude, or don't run this.
+#
+# A 4B model is a small-task assistant in Claude Code: questions, single-file
+# edits. It loses the thread on multi-file work. That is the price of fitting
+# beside a game, not a misconfiguration.
+#
+# Conflicts with the full profile; see llama-server-full.service for why both
+# share port 8080 and the `local` alias, and why there is no [Install].
+
+[Unit]
+Description=llama-server, game profile (Qwen3.5-4B, GPU only, ~5 GB VRAM)
+Conflicts=llama-server-full.service
+
+[Service]
+# First start downloads ~3 GB into ~/.cache/llama.cpp.
+ExecStart=/usr/bin/llama-server \
+    -hf unsloth/Qwen3.5-4B-GGUF:Q4_K_M \
+    --alias local \
+    --host 127.0.0.1 --port 8080 \
+    -c 65536 --jinja \
+    -ngl 99
+Restart=on-failure
+TimeoutStartSec=infinity

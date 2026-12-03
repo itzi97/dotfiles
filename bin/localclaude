@@ -1,0 +1,67 @@
+#!/bin/sh
+# Claude Code running on a local llama-server instead of Anthropic's API.
+# The normal `claude` command is untouched — this only sets environment for
+# one process.
+#
+# One script, two names; the profile comes from the name it was called by:
+#   localclaude       -> llama-server-full  (Qwen3.6-35B-A3B; NOT while gaming)
+#   localclaude-game  -> llama-server-game  (Qwen3.5-4B; fine beside a game)
+# The units conflict, so starting one stops the other. `localclaude-stop`
+# stops both. Units: config/systemd/llama-server-*.service.
+#
+# llama-server speaks the Anthropic Messages API natively (/v1/messages, since
+# January 2026), so there is no shim. If Claude Code ever fails with "System
+# message must be at the beginning" (seen with Ollama + Qwen templates in
+# November 2026), the fix is a proxy that moves late system messages into the
+# top-level `system` field — not yet needed here.
+set -eu
+
+case "$(basename "$0")" in
+    localclaude-game) UNIT=llama-server-game; CTX=65536 ;;
+    *)                UNIT=llama-server-full; CTX=65536 ;;
+esac
+URL=http://127.0.0.1:8080
+WAIT="${LOCALCLAUDE_WAIT:-600}"   # seconds; the first start includes the download
+
+if ! systemctl --user is-active -q "$UNIT"; then
+    systemctl --user start "$UNIT" || {
+        echo "localclaude: could not start $UNIT — journalctl --user -u $UNIT" >&2
+        exit 1
+    }
+fi
+
+# /health returns 503 while the model loads, 200 once it serves.
+printf 'waiting for %s' "$UNIT" >&2
+i=0
+until curl -sf "$URL/health" >/dev/null 2>&1; do
+    if ! systemctl --user is-active -q "$UNIT"; then
+        echo >&2
+        echo "localclaude: $UNIT exited while loading — journalctl --user -u $UNIT" >&2
+        exit 1
+    fi
+    i=$((i + 1))
+    if [ "$i" -gt "$WAIT" ]; then
+        echo >&2
+        echo "localclaude: $UNIT not ready after ${WAIT}s — journalctl --user -u $UNIT" >&2
+        exit 1
+    fi
+    printf . >&2
+    sleep 1
+done
+echo >&2
+
+export ANTHROPIC_BASE_URL="$URL"
+export ANTHROPIC_AUTH_TOKEN=local          # placeholder; llama-server does not check it
+export ANTHROPIC_API_KEY=""
+# Every model slot Claude Code has must land on the one model that exists.
+export ANTHROPIC_MODEL=local
+export ANTHROPIC_DEFAULT_OPUS_MODEL=local
+export ANTHROPIC_DEFAULT_SONNET_MODEL=local
+export ANTHROPIC_DEFAULT_HAIKU_MODEL=local
+export CLAUDE_CODE_SUBAGENT_MODEL=local
+# Must equal -c in the unit. Taken from a working setup on another machine;
+# not yet verified against this Claude Code version.
+export CLAUDE_CODE_MAX_CONTEXT_TOKENS="$CTX"
+export CLAUDE_CODE_ATTRIBUTION_HEADER=0
+export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+exec claude --model local "$@"

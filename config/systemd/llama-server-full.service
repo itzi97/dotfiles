@@ -1,0 +1,34 @@
+# Local model for `localclaude` — FULL profile: use when NOT gaming.
+#
+# Qwen3.6-35B-A3B is a mixture-of-experts model: ~3B parameters active per
+# token, so the expert weights can sit in system RAM (--n-cpu-moe) while the
+# attention layers and KV cache stay on the 12 GB RTX 3060. That is the reason
+# for llama.cpp over Ollama here: Ollama does not let you choose that split.
+#
+# Costs ~20 GB of the desktop's 31 GB RAM while running. Never at the same time
+# as a game — that is what llama-server-game.service is for. The two conflict,
+# so starting one stops the other; they share port 8080 and the `local` alias,
+# which keeps the localclaude wrapper identical for both.
+#
+# No [Install] section on purpose: started on demand by localclaude, never at
+# login. `localclaude-stop` frees the RAM and VRAM.
+#
+# Tuning: --n-cpu-moe 40 puts EVERY layer's experts in RAM (the model has 40).
+# Lower it step by step while nvidia-smi stays under ~11.5 GB — each layer
+# moved back onto the GPU is faster. Not yet measured on this machine.
+
+[Unit]
+Description=llama-server, full profile (Qwen3.6-35B-A3B, experts in RAM) — not while gaming
+Conflicts=llama-server-game.service
+
+[Service]
+# First start downloads ~22 GB into ~/.cache/llama.cpp, then loads it.
+# -c must equal CTX for the full profile in bin/localclaude.
+ExecStart=/usr/bin/llama-server \
+    -hf unsloth/Qwen3.6-35B-A3B-GGUF:UD-Q4_K_XL \
+    --alias local \
+    --host 127.0.0.1 --port 8080 \
+    -c 65536 --jinja \
+    -ngl 99 --n-cpu-moe 40
+Restart=on-failure
+TimeoutStartSec=infinity

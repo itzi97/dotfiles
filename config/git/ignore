@@ -5,3 +5,8 @@
 node_modules/
 __pycache__/
 .env
+
+# Claude Code's per-user, per-project settings (local permission grants).
+# Carried over 2026-12-03 from the desktop's hand-written ignore, which held
+# only this line. Shared, not desktop-only: Claude Code runs on both machines.
+**/.claude/settings.local.json

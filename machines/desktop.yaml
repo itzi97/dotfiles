@@ -63,6 +63,36 @@
     ~/.config/systemd/user/backup-verify.service:  config/systemd/backup-verify.service
     ~/.config/systemd/user/backup-verify.timer:    config/systemd/backup-verify.timer
 
+    # --- local model agent (localclaude) ---------------------------------
+    # Claude Code on a local llama-server. Desktop only: it's the machine with
+    # the GPU this was sized for (RTX 3060 12 GB, 31 GB RAM). Two profiles —
+    # full when not gaming, game alongside a game; one script under two
+    # names picks between them. The units have no [Install] and are never
+    # enabled: the wrapper starts them on demand. Package: llama.cpp-cuda in
+    # packages/aur.txt.
+    ~/.local/bin/localclaude:
+      path: bin/localclaude
+      mode: 755
+    ~/.local/bin/localclaude-game:
+      path: bin/localclaude
+      mode: 755
+    ~/.local/bin/localclaude-stop:
+      path: bin/localclaude-stop
+      mode: 755
+    ~/.config/systemd/user/llama-server-full.service:  config/systemd/llama-server-full.service
+    ~/.config/systemd/user/llama-server-game.service:  config/systemd/llama-server-game.service
+
+# TRAP (found 2026-12-03, first bootstrap on the desktop): every unit in
+# ~/.config/systemd/user/ is a dotbot symlink into this repo, and systemd treats
+# a symlinked unit file as a "linked" unit — `systemctl --user disable` then
+# DELETES the symlink, not just the timers.target.wants entry. The repo copy is
+# untouched; re-running bootstrap.sh relinks it. To pause a unit without losing
+# its link, use `systemctl --user stop`, or `mask` if it must survive reboots.
+#
+# Note also that this step re-enables the backup timers on EVERY bootstrap run.
+# On the desktop restic is not set up yet (no ~/.config/restic/password), so
+# they were disabled by hand right after the first run and will come back on
+# the next one. Backlog: gate this on the password file existing.
 - shell:
     - command: systemctl --user daemon-reload && systemctl --user enable --now backup-local.timer backup-verify.timer
       stdout: true

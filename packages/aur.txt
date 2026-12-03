@@ -6,6 +6,11 @@
 # exists in the official repos, it belongs in cachyos.txt instead.
 #
 abcde                     # not in the official repos; AUR is the only source
+llama.cpp-cuda            # local model server for localclaude. Not in CachyOS's repos
+                          # (checked 2026-12-03). Builds MIT upstream from source, so
+                          # ADR-0016 Tier B. CUDA build: assumes an NVIDIA card, which
+                          # holds because Arch = desktop only today. A future Arch box
+                          # without NVIDIA needs this line moved, not copied.
 
 # Examples — uncomment what you actually want:
 # visual-studio-code-bin
