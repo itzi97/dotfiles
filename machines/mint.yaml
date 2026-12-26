@@ -1,0 +1,33 @@
+# ThinkPad P1 Gen 7 on Linux Mint 27 (Cinnamon, X11).
+# Applied after install.conf.yaml.
+#
+# Separate from thinkpad.yaml, which is the Fedora install: that one also links
+# the river, waybar and Hyprland sessions. Mint keeps Cinnamon, so none of
+# those are linked here.
+
+- defaults:
+    link:
+      create: true
+      relink: true
+      force: false
+
+- link:
+    ~/.config/kitty/local.conf:   local/mint/kitty-local.conf
+    ~/.config/shell/local.sh:     local/mint/local.sh
+    ~/.config/fish/local.fish:    local/mint/local.fish
+    ~/.config/git/local:          local/mint/gitconfig
+    ~/.local/bin/install-nerd-font:
+      path: bin/install-nerd-font
+      mode: 755
+
+- shell:
+    # Debian and Ubuntu rename two binaries to avoid clashes: fd is fdfind and
+    # bat is batcat. These give them their usual names back.
+    - command: if [ -x /usr/bin/fdfind ] && [ ! -e ~/.local/bin/fd ]; then ln -s /usr/bin/fdfind ~/.local/bin/fd; fi
+      description: Provide fd
+    - command: if [ -x /usr/bin/batcat ] && [ ! -e ~/.local/bin/bat ]; then ln -s /usr/bin/batcat ~/.local/bin/bat; fi
+      description: Provide bat
+    - command: bin/install-nerd-font --check >/dev/null 2>&1 || bin/install-nerd-font
+      stdout: true
+      stderr: true
+      description: Install Nerd Font symbols if missing

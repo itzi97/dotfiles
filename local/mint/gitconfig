@@ -1,0 +1,5 @@
+# Machine-local git config for the ThinkPad on Mint. Linked to
+# ~/.config/git/local by machines/mint.yaml. The reasoning for the noreply
+# address is in local/thinkpad/gitconfig.
+[user]
+	email = 56316427+itzi97@users.noreply.github.com

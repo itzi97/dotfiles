@@ -1,0 +1,86 @@
+# Linux Mint 27 (Ubuntu 26.04 base). The COMPLETE list: common.txt is not used
+# on Mint, see bootstrap.sh.
+
+# --- shell, terminal, editor ---
+git
+gh
+curl
+wget
+unzip
+jq
+kitty
+fish
+starship
+neovim
+tree-sitter-cli
+ripgrep
+fzf
+fd-find                   # binary is fdfind; machines/mint.yaml links fd
+bat                       # binary is batcat; machines/mint.yaml links bat
+eza
+htop
+btop
+tmux
+restic
+libnotify-bin
+wl-clipboard
+xclip                     # neovim's clipboard on X11, which Cinnamon uses
+fonts-jetbrains-mono
+pipx
+python3-yaml              # required by dotbot
+man-db
+zathura
+zathura-pdf-poppler       # Ubuntu has no zathura-pdf-mupdf
+mint-meta-codecs
+
+# --- LaTeX ---
+latexmk
+texlive-latex-extra
+texlive-fonts-extra       # newtx, used by the TFG class in utad-templates
+texlive-xetex
+texlive-bibtex-extra
+texlive-science
+texlive-lang-spanish
+biber
+python3-pygments
+
+# --- coursework and development ---
+build-essential
+cmake
+gdb
+clangd
+texlab
+nodejs
+npm
+python3-venv
+r-base
+openjdk-17-jdk
+plantuml
+graphviz
+postgresql-client
+pandoc
+podman
+podman-compose
+distrobox
+shellcheck
+rustup
+
+# --- Tauri: ramify and orbiter ---
+libwebkit2gtk-4.1-dev
+libxdo-dev
+libssl-dev
+libayatana-appindicator3-dev
+librsvg2-dev
+file
+
+# --- applications ---
+chromium                  # the agent browser, never the default (ADR-0020)
+nextcloud-desktop
+signal-desktop
+libfuse2t64               # AppImages
+
+# --- games ---
+steam-installer
+lutris
+gamemode
+mangohud

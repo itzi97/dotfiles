@@ -49,6 +49,8 @@
 # Deliberately read-only. It reports; it never edits.
 
 set -Eeuo pipefail
+# sort and comm disagree on order on Mint 27. Plain byte order fixes it.
+export LC_ALL=C.UTF-8
 
 # RESOLVE SYMLINKS before deriving the repo root.
 #

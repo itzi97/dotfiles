@@ -1,0 +1,11 @@
+# Flatpaks on Linux Mint. Used instead of flatpak.txt, because Signal comes
+# from its own apt repository here.
+md.obsidian.Obsidian
+com.spotify.Client          # community package
+me.proton.Mail              # community package
+org.qbittorrent.qBittorrent
+dev.vencord.Vesktop
+com.discordapp.Discord
+com.rtosta.zapzap           # WhatsApp client
+org.jeffvli.feishin         # Navidrome client
+it.mijorus.gearlever        # manages the AppImages in ~/AppImages

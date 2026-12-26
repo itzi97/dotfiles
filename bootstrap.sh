@@ -68,6 +68,7 @@ done
 detect_pkg_manager() {
   if command -v pacman >/dev/null 2>&1; then echo pacman
   elif command -v dnf   >/dev/null 2>&1; then echo dnf
+  elif command -v apt-get >/dev/null 2>&1; then echo apt
   else echo unsupported
   fi
 }
@@ -78,15 +79,30 @@ case "$PKG_MANAGER" in
           REPO_LIST="${BASEDIR}/packages/repos.cachyos.txt" ;;
   dnf)    PKG_LIST="${BASEDIR}/packages/fedora.txt"
           REPO_LIST="${BASEDIR}/packages/repos.fedora.txt" ;;
+  apt)    PKG_LIST="${BASEDIR}/packages/mint.txt"
+          REPO_LIST="${BASEDIR}/packages/repos.mint.txt" ;;
   *)      warn "no supported package manager found; will only link dotfiles" ;;
 esac
 COMMON_LIST="${BASEDIR}/packages/common.txt"
 AUR_LIST="${BASEDIR}/packages/aur.txt"
 FLATPAK_LIST="${BASEDIR}/packages/flatpak.txt"
 BUNDLE_DIR="${BASEDIR}/packages/bundles"
+
+# Mint does not use common.txt: that file promises names identical on Arch and
+# Fedora, and Ubuntu breaks it (no zathura-pdf-mupdf, libnotify is
+# libnotify-bin). packages/mint.txt is therefore the complete list for Mint.
+if [[ "$PKG_MANAGER" == apt ]]; then
+  COMMON_LIST=""
+  FLATPAK_LIST="${BASEDIR}/packages/flatpak.mint.txt"
+fi
 AUR_HELPER="paru"
 
 # ------------------------------------------------------- profile resolution
+# apt is checked before the hostname: the Mint laptop is called thinkpad-mint,
+# which would otherwise match the Fedora `thinkpad` profile below.
+if [[ -z "$PROFILE" && "$PKG_MANAGER" == apt ]]; then
+  PROFILE=mint
+fi
 if [[ -z "$PROFILE" ]]; then
   case "$(hostname -s 2>/dev/null || echo unknown)" in
     *desktop*|*cachy*) PROFILE=desktop ;;
@@ -343,6 +359,12 @@ install_packages() {
       # which is exactly why the repo phase above has to run first.
       sudo dnf install -y --skip-unavailable "${pkgs[@]}"
       ;;
+    apt)
+      # --no-remove: abort rather than let a dependency conflict uninstall
+      # part of the desktop. Unlike dnf there is no --skip-unavailable, so a
+      # renamed package stops the run instead of being skipped quietly.
+      sudo apt-get install -y --no-remove "${pkgs[@]}"
+      ;;
   esac
 
   # AUR after repo packages: AUR builds frequently need base-devel and
@@ -367,7 +389,7 @@ ensure_dotbot() {
 Run: git submodule add https://github.com/anishathalye/dotbot dotbot"
   [[ -n "$SYS_PYTHON" && -x "$SYS_PYTHON" ]] || die "python3 is required by dotbot"
   "$SYS_PYTHON" -c 'import yaml' 2>/dev/null \
-    || die "${SYS_PYTHON}: PyYAML is required by dotbot (Fedora: python3-pyyaml, Arch: python-yaml)"
+    || die "${SYS_PYTHON}: PyYAML is required by dotbot (Fedora: python3-pyyaml, Arch: python-yaml, Mint: python3-yaml)"
 }
 
 run_dotbot() {

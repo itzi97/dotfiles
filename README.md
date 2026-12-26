@@ -22,10 +22,12 @@ safe; package installation is skipped unless a package list changed.
     install.conf.yaml       shared links, applied on every machine
     machines/desktop.yaml   CachyOS desktop only
     machines/thinkpad.yaml  Fedora ThinkPad only
+    machines/mint.yaml      Linux Mint ThinkPad only
     packages/common.txt     names identical on Arch and Fedora
     packages/cachyos.txt    Arch-family repo names
     packages/fedora.txt     Fedora repo names
     packages/aur.txt        AUR only; ignored entirely on Fedora
+    packages/mint.txt       Linux Mint, complete list (common.txt is not used there)
     config/                 shared config trees
     local/<machine>/        per-machine fragments, included by shared configs
     desktop/                desktop-only config (Hyprland)
@@ -91,6 +93,7 @@ Detection is by **binary**, not by `/etc/os-release`:
 
     command -v pacman  ->  packages/cachyos.txt (+ aur.txt)
     command -v dnf     ->  packages/fedora.txt
+    command -v apt-get ->  packages/mint.txt
 
 This is deliberate. CachyOS reports `ID=cachyos`, not `arch`, so a check like
 `[ "$ID" = arch ]` silently never fires. Neither Arch nor Fedora sets `ID_LIKE`, so that's

@@ -1,0 +1,13 @@
+# Repositories to enable BEFORE the package pass, on Linux Mint.
+# Same contract as repos.fedora.txt: one idempotent command per line, as root.
+#
+# Not here, because they come from downloaded .deb files: Proton Pass, Proton
+# Authenticator, Proton VPN and Google Chrome (Smowl only).
+
+# --- Signal: its own apt repository. Provides: signal-desktop ---------------
+wget -qO- https://updates.signal.org/desktop/apt/keys.asc | gpg --dearmor --yes -o /usr/share/keyrings/signal-desktop-keyring.gpg
+wget -qO /etc/apt/sources.list.d/signal-desktop.sources https://updates.signal.org/static/desktop/apt/signal-desktop.sources
+
+# --- i386: needed by Steam --------------------------------------------------
+dpkg --add-architecture i386
+apt-get update
