@@ -110,7 +110,11 @@ while read -r f; do
   esac
   (( $(stat -c %Y "$f" 2>/dev/null || echo 0) <= snap_epoch )) || continue
   candidate="$f"; break
-done < <(restic ls --tag "$TAG" latest 2>/dev/null | grep '^/' | shuf)
+# `|| true`: the loop stops reading at the first good file, which kills shuf with
+# SIGPIPE. Under pipefail the ERR trap then reported "VERIFY FAILED" even though the
+# check went on and passed. If restic ls really fails, no candidate is found and the
+# check below catches it. Found 2026-12-27.
+done < <({ restic ls --tag "$TAG" latest 2>/dev/null | grep '^/' | shuf; } || true)
 
 # No candidate is NOT a pass. It means this run proved nothing, and saying so
 # is the whole point of the script.

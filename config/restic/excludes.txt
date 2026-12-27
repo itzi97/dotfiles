@@ -64,3 +64,10 @@
 # --- large and re-downloadable ----------------------------------------
 **/*.iso
 **/*.AppImage
+
+# Game files and app downloads that live in .config (about 50 GB, 2026-12-27)
+/home/*/.config/Ankama
+/home/*/.config/Claude/vm_bundles
+/home/*/.config/anythingllm-desktop
+**/_deps
+**/target
