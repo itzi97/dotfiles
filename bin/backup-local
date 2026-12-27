@@ -95,6 +95,17 @@ PATHS=(
   "$HOME/.dotfiles"
   "$HOME/.ssh"
   "$HOME/.config"
+  # Added 2026-12-27: none of these were covered, and nobody had noticed.
+  # ~/.tauri is the one that cannot be replaced: it holds app signing keys.
+  # Without them, installed apps stop accepting updates.
+  # A new top-level folder in ~ has to be added here by hand.
+  "$HOME/Hobbies"
+  "$HOME/.tauri"
+  "$HOME/.gnupg"
+  "$HOME/Private"
+  "$HOME/Templates"
+  "$HOME/.local/bin"
+  "$HOME/agents"
   # Flatpak per-application state. Added 2026-08-23 — it was missing, and it
   # is the single thing on this machine with no copy anywhere else:
   # Signal Desktop's message history lives here and does NOT restore from the
